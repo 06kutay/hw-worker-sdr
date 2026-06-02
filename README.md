@@ -1,6 +1,6 @@
-# 📡 hw-worker-sdr: LTE SDR Hardware Worker Microservice
+# 📡 hw-worker-sdr: LTE & GSM SDR Hardware Worker Microservice
 
-Bu mikroservis, pasif LTE spektrum tarama ve SIB çözümleme (`srsue`) donanım katmanını gRPC API servis arayüzü ile paketleyen ve **`lte-sib-parser`** ile doğrudan entegre olan donanım worker servisidir. 
+Bu mikroservis, pasif LTE spektrum tarama ve SIB çözümleme (`srsue`) donanım katmanının yanı sıra pasif GSM tarama, deşifre ve komşu hücre tespit (`gr-gsm` tabanlı) yeteneklerini gRPC API servis arayüzü ile paketleyen ve **`lte-sib-parser`** & **`gsm-neighbor-scanner`** ile doğrudan entegre olan ortak donanım worker servisidir. 
 
 Proje mimarisi gereğince, her SDR aygıtı (LimeSDR Mini 2.0 veya USRP B205) kendine özel bir konteyner örneği (instance) olarak çalışır. Yüksek frekans bandı (>= 1.5 GHz) ve düşük frekans bandı (< 1.5 GHz) taramaları, paralel olarak iki ayrı worker konteyneri tarafından yönetilir.
 
@@ -8,7 +8,7 @@ Proje mimarisi gereğince, her SDR aygıtı (LimeSDR Mini 2.0 veya USRP B205) ke
 
 ## 🏗️ Servis Mimarisi ve Akış Diyagramı
 
-Worker ilk ayağa kalktığında donanımı kontrol eder ve ardından kendini ana Backend'e kaydeder (Service Discovery).
+Worker ilk ayağa kalktığında donanımı kontrol eder ve ardından kendini ana Backend'e kaydeder (Service Discovery). Donanım çakışmalarını önlemek için LTE ve GSM tarama süreçleri kilit (lock) mekanizması ile izole çalışır.
 
 ```mermaid
 sequenceDiagram
@@ -29,7 +29,7 @@ sequenceDiagram
     end
     
     rect rgb(240, 240, 240)
-        Note over Backend, gRPC: Tarama Kampanyası Başlatma
+        Note over Backend, gRPC: LTE Tarama Kampanyası Başlatma
         Backend->>gRPC: StartScan(earfcns, gain, timeouts)
         gRPC->>ZMQ: Event: tuning
         gRPC->>Device: srsue (Direct Subprocess)
@@ -37,6 +37,18 @@ sequenceDiagram
         Device-->>gRPC: SQLite DB Update
         Backend->>gRPC: GetScanResults(scan_id)
         gRPC-->>Backend: CellInfo & NeighborRelation list
+    end
+
+    rect rgb(225, 235, 245)
+        Note over Backend, gRPC: GSM Tarama Kampanyası Başlatma
+        Backend->>gRPC: StartGsmScan(arfcns, gain, timeout)
+        gRPC->>ZMQ: Event: gsm_tuning
+        gRPC->>Device: grgsm_livemon_headless (Direct Subprocess)
+        Device-->>gRPC: Loopback UDP 4729 (GSMTAP Stream)
+        gRPC->>gRPC: Live Layer 3 Parsing & Dual Tshark JSON Extraction
+        gRPC-->>ZMQ: Event: gsm_si_decoded (SI2 / SI3 / SI2quater)
+        Backend->>gRPC: GetGsmScanResults(scan_id)
+        gRPC-->>Backend: GSM CellInfo, SI2 BA & SI2quater Inter-RAT neighbors
     end
 ```
 
@@ -55,14 +67,23 @@ hw-worker-sdr/
 │   ├── grpc_server.py            # gRPC API implementasyonu
 │   ├── zmq_publisher.py          # ZMQ PUB ile real-time progress yayını
 │   ├── device_manager.py         # SDR donanım kontrolü ve reconnect döngüsü
+│   ├── config.py                 # Pydantic BaseSettings config
+│   │
+│   # --- LTE Components ---
 │   ├── sib_scanner.py            # srsue subprocess yönetimi ve stdout parse
 │   ├── earfcn_validator.py       # 3GPP TS 36.101 standardı doğrulama
 │   ├── result_parser.py          # SQLite veritabanı okuma (sqlite3)
 │   ├── neighbor_analyzer.py      # SIB4/5/6/7 komşu ve yön analizörü
-│   └── config.py                 # Pydantic BaseSettings config
+│   │
+│   # --- GSM Components ---
+│   ├── gsm_scanner.py            # grgsm_scanner / livemon subprocess yönetimi, dual tshark parsing
+│   ├── gsm_arfcn_validator.py    # GSM900 / DCS1800 3GPP TS 45.005 doğrulama
+│   ├── gsmtap_parser.py          # L3 GSMTAP RR deşifre motoru (SI3, SI2, SI2quater skeleton)
+│   └── gsm_neighbor_analyzer.py  # SI2 BA & SI2quater inter-RAT komşu & cross-link analizörü
+│
 ├── tests/
-│   └── test_microservice.py      # pytest test paketi
-├── Dockerfile                    # Çoklu sürücü (UHD + LimeSuite) Docker imajı
+│   └── test_microservice.py      # pytest test paketi (LTE + GSM entegrasyon testleri)
+├── Dockerfile                    # Çoklu sürücü (UHD + LimeSuite + gr-gsm) Docker imajı
 ├── requirements.txt              # Bağımlılık listesi
 ├── .env.example                  # Çevre değişkenleri şablonu
 └── README.md                     # Kurulum ve test dokümantasyonu
@@ -84,7 +105,8 @@ hw-worker-sdr/
 | `FREQ_THRESHOLD_MHZ`| Yüksek/Düşük band ayrım frekansı (MHz) | `1500` |
 | `DEFAULT_GAIN` | SDR RX kazancı (dB) | `40` |
 | `DEFAULT_TIMEOUT` | Kanal başına tarama süresi (sn) | `20` |
-| `DEFAULT_EXTRA_TIMEOUT`| Çözülen SIB başına kazanılan ek süre (sn) | `10` |
+| `GSM_TIMEOUT_PER_ARFCN` | GSM kanal başına tarama süresi (sn) | `15` |
+| `GSM_UDP_PORT` | gr-gsm livemon çıktısının dinleneceği UDP portu | `4729` |
 | `DEVICE_PATH` | SDR udev symlink düğümü | `/dev/sdr_device_1` |
 | `MOCK_SDR` | Donanımsız test ortamları için simülatör modu | `false` |
 
@@ -112,19 +134,19 @@ PYTHONPATH=. python3 src/main.py
 ### 2. Docker Konteyner Derleme ve Çalıştırma
 
 ```bash
-# Docker imajını derleyin (Build sırasında srsRAN derlenecektir)
+# Docker imajını derleyin (Build sırasında srsRAN ve gr-gsm derlenecektir)
 docker build -t hw-worker-sdr:latest .
 
-# Yüksek Band SDR 1 Örneği Çalıştırma:
+# Düşük Band (GSM900) SDR 2 Örneği Çalıştırma:
 docker run -d \
-  --name sdr_worker_high \
+  --name sdr_worker_low \
   --network host \
-  --device /dev/sdr_device_ high:/dev/sdr_device_1 \
+  --device /dev/sdr_device_low:/dev/sdr_device_1 \
   -e GRPC_PORT=50051 \
   -e ZMQ_PUB_PORT=5556 \
   -e SDR_TYPE=limesdr \
   -e SDR_SERIAL=1DBB4CC5EE717D \
-  -e SDR_ROLE=high \
+  -e SDR_ROLE=low \
   --restart unless-stopped \
   hw-worker-sdr:latest
 ```
@@ -135,7 +157,7 @@ docker run -d \
 
 ### 1. gRPC API Testi (`grpcurl`)
 
-Mikroservisin sunduğu tüm metodları ve reflection özelliğini `grpcurl` ile test edebilirsiniz.
+Mikroservisin sunduğu tüm LTE ve GSM metodlarını `grpcurl` ile test edebilirsiniz.
 
 ```bash
 # Servis şemasını listeleme
@@ -144,25 +166,35 @@ grpcurl -plaintext localhost:50051 list
 # Health Status alma
 grpcurl -plaintext localhost:50051 sdr_worker.SDRWorkerService/GetHealth
 
-# EARFCN Validation Testi (Band 3 ve Band 20 kanalları için)
-grpcurl -plaintext -d '{"earfcns": [1300, 6300]}' localhost:50051 sdr_worker.SDRWorkerService/ValidateEarfcns
+# GSM ARFCN Validation Testi (GSM900 ARFCN 60 ve DCS1800 ARFCN 600 için)
+grpcurl -plaintext -d '{"arfcns": [60, 600]}' localhost:50051 sdr_worker.SDRWorkerService/ValidateArfcns
 
-# Taramayı Başlatma
-grpcurl -plaintext -d '{"earfcns": [1300], "gain": 42}' localhost:50051 sdr_worker.SDRWorkerService/StartScan
+# GSM Hedefli (Targeted) Tarama Başlatma
+grpcurl -plaintext -d '{"arfcns": [60], "gain": 35, "timeout": 15}' localhost:50051 sdr_worker.SDRWorkerService/StartGsmScan
+
+# GSM Full-Band Tarama Başlatma
+grpcurl -plaintext -d '{"band": "GSM900", "gain": 35}' localhost:50051 sdr_worker.SDRWorkerService/StartGsmBandScan
+
+# GSM Tarama Sonuçlarını Çekme
+grpcurl -plaintext -d '{"scan_id": "gsm_scan_xyz"}' localhost:50051 sdr_worker.SDRWorkerService/GetGsmScanResults
+
+# GSM Inter-RAT (3G/4G) Komşuları Listeleme
+grpcurl -plaintext -d '{"scan_id": "gsm_scan_xyz"}' localhost:50051 sdr_worker.SDRWorkerService/GetGsmInterRatNeighbors
 ```
 
 ### 2. ZMQ Real-time Event İzleme (Python SUB Örneği)
 
-Real-time yayınlanan tarama ilerlemelerini ve SIB decode olaylarını dinlemek için basit bir Python abonesi (subscriber):
+Real-time yayınlanan LTE progress / SIB olaylarını ve GSM deşifre olaylarını (`gsm_si_decoded`) dinlemek için basit bir Python abonesi:
 
 ```python
 import zmq
+import json
 
 context = zmq.Context()
 socket = context.socket(zmq.SUB)
 socket.connect("tcp://localhost:5556")
 
-# İlgilendiğimiz SDR seri numarasına göre filtreleme yapıyoruz
+# SDR seri numarasına göre tüm hücresel olayları dinliyoruz
 serial = "1DBB4CC5EE717D"
 socket.setsockopt_string(zmq.SUBSCRIBE, f"sdr_{serial}_scan_progress")
 socket.setsockopt_string(zmq.SUBSCRIBE, f"sdr_{serial}_health")
@@ -171,5 +203,13 @@ print(f"📡 SDR {serial} olay akışı izleniyor...")
 while True:
     message = socket.recv_string()
     topic, payload = message.split(" ", 1)
-    print(f"[{topic}] -> {payload}")
+    try:
+        data = json.loads(payload)
+        # GSM deşifre olaylarını özel olarak yakalayalım
+        if data.get("event") == "gsm_si_decoded":
+            print(f"[{topic}] 🔓 {data['si']} çözüldü | ARFCN: {data['arfcn']} | Veri: {data}")
+        else:
+            print(f"[{topic}] -> {data}")
+    except Exception:
+        print(f"[{topic}] -> {payload}")
 ```
