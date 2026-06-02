@@ -31,7 +31,7 @@ def register_to_backend():
     logger.info(f"Main Backend'e mikroservis kaydi yapiliyor ({settings.BACKEND_GRPC_ADDR})...")
     
     device_type = "SDR_LIMESDR" if settings.SDR_TYPE == SdrType.LIMESDR else "SDR_USRP"
-    capabilities = ["SIB_PARSE", "NEIGHBOR_DISCOVERY", "CELL_SEARCH", "FREQ_SCAN"]
+    capabilities = ["SIB_PARSE", "NEIGHBOR_DISCOVERY", "CELL_SEARCH", "FREQ_SCAN", "GSM_SI_PARSE", "GSM_NEIGHBOR_DISCOVERY", "GSM_BAND_SCAN", "GSM_INTER_RAT_DISCOVERY"]
     control_endpoint = f"localhost:{settings.GRPC_PORT}"
     data_endpoint = f"tcp://localhost:{settings.ZMQ_PUB_PORT}"
     metadata = {

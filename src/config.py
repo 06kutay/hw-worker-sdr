@@ -34,6 +34,9 @@ class Settings(BaseSettings):
     DEFAULT_TIMEOUT: int = 20
     DEFAULT_EXTRA_TIMEOUT: int = 10
     DEVICE_PATH: str = "/dev/sdr_device_1"
+    GSM_TIMEOUT_PER_ARFCN: int = 15
+    GSM_UDP_PORT: int = 4729
+    GSM_DEFAULT_BAND: str = "GSM900"
 
     # Support loading from environment variables directly in standard Python
     def __init__(self, **values):

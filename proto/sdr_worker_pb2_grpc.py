@@ -84,6 +84,36 @@ class SDRWorkerServiceStub:
                 request_serializer=proto_dot_sdr__worker__pb2.ScanId.SerializeToString,
                 response_deserializer=proto_dot_sdr__worker__pb2.StopResponse.FromString,
                 _registered_method=True)
+        self.StartGsmScan = channel.unary_unary(
+                '/sdr_worker.SDRWorkerService/StartGsmScan',
+                request_serializer=proto_dot_sdr__worker__pb2.GsmScanRequest.SerializeToString,
+                response_deserializer=proto_dot_sdr__worker__pb2.ScanResponse.FromString,
+                _registered_method=True)
+        self.StartGsmBandScan = channel.unary_unary(
+                '/sdr_worker.SDRWorkerService/StartGsmBandScan',
+                request_serializer=proto_dot_sdr__worker__pb2.GsmBandScanRequest.SerializeToString,
+                response_deserializer=proto_dot_sdr__worker__pb2.ScanResponse.FromString,
+                _registered_method=True)
+        self.GetGsmScanResults = channel.unary_unary(
+                '/sdr_worker.SDRWorkerService/GetGsmScanResults',
+                request_serializer=proto_dot_sdr__worker__pb2.ScanId.SerializeToString,
+                response_deserializer=proto_dot_sdr__worker__pb2.GsmScanResultsResponse.FromString,
+                _registered_method=True)
+        self.GetGsmNeighbors = channel.unary_unary(
+                '/sdr_worker.SDRWorkerService/GetGsmNeighbors',
+                request_serializer=proto_dot_sdr__worker__pb2.GsmCellQuery.SerializeToString,
+                response_deserializer=proto_dot_sdr__worker__pb2.GsmNeighborResponse.FromString,
+                _registered_method=True)
+        self.GetGsmInterRatNeighbors = channel.unary_unary(
+                '/sdr_worker.SDRWorkerService/GetGsmInterRatNeighbors',
+                request_serializer=proto_dot_sdr__worker__pb2.ScanId.SerializeToString,
+                response_deserializer=proto_dot_sdr__worker__pb2.GsmInterRatResponse.FromString,
+                _registered_method=True)
+        self.ValidateArfcns = channel.unary_unary(
+                '/sdr_worker.SDRWorkerService/ValidateArfcns',
+                request_serializer=proto_dot_sdr__worker__pb2.ArfcnList.SerializeToString,
+                response_deserializer=proto_dot_sdr__worker__pb2.ArfcnValidationResult.FromString,
+                _registered_method=True)
 
 
 class SDRWorkerServiceServicer:
@@ -149,6 +179,43 @@ class SDRWorkerServiceServicer:
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def StartGsmScan(self, request, context):
+        """--- GSM Service Extensions ---
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def StartGsmBandScan(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def GetGsmScanResults(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def GetGsmNeighbors(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def GetGsmInterRatNeighbors(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def ValidateArfcns(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
 
 def add_SDRWorkerServiceServicer_to_server(servicer, server):
     rpc_method_handlers = {
@@ -201,6 +268,36 @@ def add_SDRWorkerServiceServicer_to_server(servicer, server):
                     servicer.StopScan,
                     request_deserializer=proto_dot_sdr__worker__pb2.ScanId.FromString,
                     response_serializer=proto_dot_sdr__worker__pb2.StopResponse.SerializeToString,
+            ),
+            'StartGsmScan': grpc.unary_unary_rpc_method_handler(
+                    servicer.StartGsmScan,
+                    request_deserializer=proto_dot_sdr__worker__pb2.GsmScanRequest.FromString,
+                    response_serializer=proto_dot_sdr__worker__pb2.ScanResponse.SerializeToString,
+            ),
+            'StartGsmBandScan': grpc.unary_unary_rpc_method_handler(
+                    servicer.StartGsmBandScan,
+                    request_deserializer=proto_dot_sdr__worker__pb2.GsmBandScanRequest.FromString,
+                    response_serializer=proto_dot_sdr__worker__pb2.ScanResponse.SerializeToString,
+            ),
+            'GetGsmScanResults': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetGsmScanResults,
+                    request_deserializer=proto_dot_sdr__worker__pb2.ScanId.FromString,
+                    response_serializer=proto_dot_sdr__worker__pb2.GsmScanResultsResponse.SerializeToString,
+            ),
+            'GetGsmNeighbors': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetGsmNeighbors,
+                    request_deserializer=proto_dot_sdr__worker__pb2.GsmCellQuery.FromString,
+                    response_serializer=proto_dot_sdr__worker__pb2.GsmNeighborResponse.SerializeToString,
+            ),
+            'GetGsmInterRatNeighbors': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetGsmInterRatNeighbors,
+                    request_deserializer=proto_dot_sdr__worker__pb2.ScanId.FromString,
+                    response_serializer=proto_dot_sdr__worker__pb2.GsmInterRatResponse.SerializeToString,
+            ),
+            'ValidateArfcns': grpc.unary_unary_rpc_method_handler(
+                    servicer.ValidateArfcns,
+                    request_deserializer=proto_dot_sdr__worker__pb2.ArfcnList.FromString,
+                    response_serializer=proto_dot_sdr__worker__pb2.ArfcnValidationResult.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -473,6 +570,168 @@ class SDRWorkerService:
             '/sdr_worker.SDRWorkerService/StopScan',
             proto_dot_sdr__worker__pb2.ScanId.SerializeToString,
             proto_dot_sdr__worker__pb2.StopResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def StartGsmScan(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/sdr_worker.SDRWorkerService/StartGsmScan',
+            proto_dot_sdr__worker__pb2.GsmScanRequest.SerializeToString,
+            proto_dot_sdr__worker__pb2.ScanResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def StartGsmBandScan(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/sdr_worker.SDRWorkerService/StartGsmBandScan',
+            proto_dot_sdr__worker__pb2.GsmBandScanRequest.SerializeToString,
+            proto_dot_sdr__worker__pb2.ScanResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def GetGsmScanResults(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/sdr_worker.SDRWorkerService/GetGsmScanResults',
+            proto_dot_sdr__worker__pb2.ScanId.SerializeToString,
+            proto_dot_sdr__worker__pb2.GsmScanResultsResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def GetGsmNeighbors(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/sdr_worker.SDRWorkerService/GetGsmNeighbors',
+            proto_dot_sdr__worker__pb2.GsmCellQuery.SerializeToString,
+            proto_dot_sdr__worker__pb2.GsmNeighborResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def GetGsmInterRatNeighbors(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/sdr_worker.SDRWorkerService/GetGsmInterRatNeighbors',
+            proto_dot_sdr__worker__pb2.ScanId.SerializeToString,
+            proto_dot_sdr__worker__pb2.GsmInterRatResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ValidateArfcns(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/sdr_worker.SDRWorkerService/ValidateArfcns',
+            proto_dot_sdr__worker__pb2.ArfcnList.SerializeToString,
+            proto_dot_sdr__worker__pb2.ArfcnValidationResult.FromString,
             options,
             channel_credentials,
             insecure,

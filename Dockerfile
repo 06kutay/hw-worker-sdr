@@ -33,6 +33,19 @@ RUN git checkout ec29b0c1ff79cebcbe66caa6d6b90778261c42b8 && git apply sib_logge
 
 RUN cp /srsRAN_4G/build/lib/examples/cell_search /usr/bin/
 
+# 2.5 Compile gr-gsm (bkerler fork for GNU Radio 3.10 compatibility)
+RUN apt update && apt install -y --no-install-recommends \
+    gnuradio gnuradio-dev gr-osmosdr swig libosmo-dsp-dev libosmocore-dev libboost-all-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN git clone https://github.com/bkerler/gr-gsm /gr-gsm \
+    && cd /gr-gsm \
+    && mkdir build && cd build \
+    && cmake .. \
+    && make -j`nproc` \
+    && make install \
+    && ldconfig
+
 # 3. Setup Python microservice
 WORKDIR /app
 COPY requirements.txt /app/

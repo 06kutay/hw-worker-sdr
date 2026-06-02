@@ -132,4 +132,93 @@ service SDRWorkerService {
   rpc GetNeighborMap (ScanId) returns (NeighborMapResponse);
   rpc GetUnscannedEarfcns (ScanId) returns (EarfcnList);
   rpc StopScan (ScanId) returns (StopResponse);
+
+  // --- GSM Service Extensions ---
+  rpc StartGsmScan (GsmScanRequest) returns (ScanResponse);
+  rpc StartGsmBandScan (GsmBandScanRequest) returns (ScanResponse);
+  rpc GetGsmScanResults (ScanId) returns (GsmScanResultsResponse);
+  rpc GetGsmNeighbors (GsmCellQuery) returns (GsmNeighborResponse);
+  rpc GetGsmInterRatNeighbors (ScanId) returns (GsmInterRatResponse);
+  rpc ValidateArfcns (ArfcnList) returns (ArfcnValidationResult);
+}
+
+message ArfcnList {
+  repeated int32 arfcns = 1;
+}
+
+message ArfcnValidation {
+  int32 arfcn = 1;
+  string band = 2;
+  float freq_mhz = 3;
+  bool is_valid = 4;
+  string error_message = 5;
+  string antenna_port = 6;
+}
+
+message ArfcnValidationResult {
+  repeated ArfcnValidation validations = 1;
+  bool all_valid = 2;
+}
+
+message GsmScanRequest {
+  repeated int32 arfcns = 1;
+  int32 gain = 2;
+  int32 timeout = 3;
+}
+
+message GsmBandScanRequest {
+  string band = 1;      // "GSM900" or "DCS1800"
+  int32 gain = 2;
+}
+
+message GsmCellInfo {
+  int32 arfcn = 1;
+  string band = 2;
+  float freq_mhz = 3;
+  int64 cell_id = 4;
+  int32 lac = 5;
+  int32 mcc = 6;
+  int32 mnc = 7;
+  string plmn = 8;
+  string operator_name = 9;
+  float rssi_dbm = 10;
+  repeated string si_decoded = 11;
+  repeated int32 neighbors_si2 = 12;
+}
+
+message GsmNeighborInfo {
+  int32 arfcn = 1;
+  string band = 2;
+  float freq_mhz = 3;
+  string neighbor_type = 4; // e.g. "2G GSM"
+  string operator_estimate = 5;
+}
+
+message GsmNeighborResponse {
+  int32 arfcn = 1;
+  repeated GsmNeighborInfo neighbors = 2;
+}
+
+message GsmInterRatNeighbor {
+  string rat_type = 1;        // "4G LTE" or "3G UMTS"
+  int32 channel = 2;          // EARFCN or UARFCN
+  string band = 3;
+  float freq_mhz = 4;
+  bool already_scanned = 5;
+  string cross_link = 6;
+}
+
+message GsmInterRatResponse {
+  string scan_id = 1;
+  repeated GsmInterRatNeighbor inter_rat_neighbors = 2;
+}
+
+message GsmScanResultsResponse {
+  string scan_id = 1;
+  repeated GsmCellInfo cells = 2;
+}
+
+message GsmCellQuery {
+  string scan_id = 1;
+  int32 arfcn = 2;
 }
